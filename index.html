@@ -145,19 +145,19 @@ let S = fresh();
 
 const steps = [
   { type: 'intro' },
-  { type: 'boxes', title: 'Étape 1 sur 6 · Les trois paquets', short: 'Paquet surprise',
+  { type: 'boxes', title: 'Étape 1 sur 7 · Les trois paquets', short: 'Paquet surprise',
     q: 'Choisis un paquet', text: 'Un seul. Sans regret. Le Père Noël a mélangé les étiquettes.' },
-  { type: 'catch', title: 'Étape 2 sur 6 · La chasse aux cadeaux', short: 'Chasse aux cadeaux',
+  { type: 'catch', title: 'Étape 2 sur 7 · La chasse aux cadeaux', short: 'Chasse aux cadeaux',
     q: 'Attrape un max de cadeaux !',
     text: '10 secondes. Chaque cadeau touché : +2 €. Chaque morceau de charbon : −3 €.' },
-  { type: 'choice', title: 'Étape 3 sur 6 · Le détecteur de sagesse', short: 'Détecteur de sagesse',
+  { type: 'choice', title: 'Étape 3 sur 7 · Le détecteur de sagesse', short: 'Détecteur de sagesse',
     q: 'As-tu été sage cette année ?',
     opts: [
       { t: 'Oui, un ange', d: -10, m: 'BIP BIP BIP. Le détecteur a sonné : mensonge.', bad: 1 },
       { t: 'Globalement…', d: 5, m: 'Réponse floue mais honnête. Le Père Noël accepte.' },
       { t: 'Pas du tout', d: 15, m: 'Tant de franchise mérite une prime.' }
     ] },
-  { type: 'choice', title: 'Étape 4 sur 6 · Le grand ménage', short: 'Question ménage',
+  { type: 'choice', title: 'Étape 4 sur 7 · Le grand ménage', short: 'Question ménage',
     q: 'Quand as-tu passé l’aspirateur pour la dernière fois ?',
     img: 'aspirateur.jpg', cap: 'Archive officielle : la dernière apparition connue de ' + NOM + ' avec un aspirateur.',
     opts: [
@@ -166,13 +166,22 @@ const steps = [
       { t: 'Pas depuis 2022', d: 15, m: 'Bonne réponse ! Merci pour ton honnêteté. Preuve à l’appui :' },
       { t: 'Jamais', d: -5, m: 'Faux, ça t’est arrivé au moins une fois. La preuve :', bad: 1 }
     ] },
-  { type: 'choice', title: 'Étape 5 sur 6 · Quitte ou double', short: 'Quitte ou double',
+  { type: 'choice', title: 'Étape 5 sur 7 · Le réapprovisionnement', short: 'Question PQ',
+    q: 'La dernière fois que tu as remonté du PQ, c’était quand ?',
+    img: 'pq.jpg', cap: 'Décembre 2018 : la dernière remontée de PQ connue. Un exploit historique.',
+    opts: [
+      { t: 'Jamais', d: -5, m: 'Faux ! C’est arrivé une fois, et on a immortalisé le moment :', bad: 1 },
+      { t: 'En 2018', d: 15, m: 'Bonne réponse ! Un moment si rare qu’il a été photographié :' },
+      { t: 'Il y a quelques semaines', d: -5, m: 'Personne ne te croit. Voici la seule preuve qui existe :', bad: 1 },
+      { t: 'Hier, bien sûr', d: -10, m: 'Mensonge éhonté. La dernière preuve date de… :', bad: 1 }
+    ] },
+  { type: 'choice', title: 'Étape 6 sur 7 · Quitte ou double', short: 'Quitte ou double',
     q: 'Un lutin te propose de tout miser sur un pile ou face. Tu tentes ?',
     opts: [
       { t: 'Je tente le double !', x2: 1 },
       { t: 'Je garde, je suis prudent', d: 5, m: 'Prime de prudence : le lutin est déçu, mais il paie.' }
     ] },
-  { type: 'choice', title: 'Étape 6 sur 6 · Question de mémoire', short: 'Question de mémoire',
+  { type: 'choice', title: 'Étape 7 sur 7 · Question de mémoire', short: 'Question de mémoire',
     q: 'Te souviens-tu de ce que tu dois à ' + SOEUR + ' ?',
     opts: [
       { t: 'Rien du tout', d: 0, m: 'Réponse enregistrée. Le Père Noël, lui, a une excellente mémoire.' },
@@ -215,13 +224,13 @@ const bindNext = () => $('#nx').onclick = next;
 function render() {
   const st = steps[S.i], el = $('#stage');
   $('#pot').textContent = eur(S.b);
-  $('#etape').textContent = st.type === 'intro' ? 'Le grand jeu' : st.type === 'final' ? 'Le bilan' : 'Étape ' + S.i + ' / 6';
+  $('#etape').textContent = st.type === 'intro' ? 'Le grand jeu' : st.type === 'final' ? 'Le bilan' : 'Étape ' + S.i + ' / 7';
 
   if (st.type === 'intro') {
     el.innerHTML = `<div class="hero">
       <div class="gift" aria-hidden="true"><span class="lid"></span></div>
       <h1>Joyeux Noël, ${NOM} !</h1>
-      <p>Pas d’idée de cadeau ? Pas de panique : cette année, ton cadeau, tu vas le gagner. Six épreuves, une cagnotte qui bouge, et un virement à la clé.</p>
+      <p>Pas d’idée de cadeau ? Pas de panique : cette année, ton cadeau, tu vas le gagner. Sept épreuves, une cagnotte qui bouge, et un virement à la clé.</p>
       <p class="small">Cagnotte de départ : ${eur(DEPART)}. Le Père Noël se réserve le droit d’arrondir.</p>
       ${nextBtn('Je joue !')}
     </div>`;
@@ -327,7 +336,7 @@ function render() {
         bad = !win;
       } else nb = S.b + o.d;
       if (nb !== S.b) setBudget(nb, st.short);
-      after.insertAdjacentHTML('beforeend', `<p class="msg${bad ? ' bad' : ''}">${m}</p>${st.img ? `<figure class="proof"><img src="${st.img}" alt="Photo preuve" onerror="this.parentNode.remove()"><figcaption>${st.cap}</figcaption></figure>` : ''}${nextBtn(S.i === 6 ? 'Voir mon cadeau' : 'Étape suivante')}`);
+      after.insertAdjacentHTML('beforeend', `<p class="msg${bad ? ' bad' : ''}">${m}</p>${st.img ? `<figure class="proof"><img src="${st.img}" alt="Photo preuve" onerror="this.parentNode.remove()"><figcaption>${st.cap}</figcaption></figure>` : ''}${nextBtn(S.i === 7 ? 'Voir mon cadeau' : 'Étape suivante')}`);
       bindNext();
     });
   }
