@@ -97,19 +97,22 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .coin .back{transform:rotateY(180deg);border-color:#7a1420;background:radial-gradient(circle at 35% 30%,#ff9aa3,var(--red) 55%,var(--red2));color:#fff}
 .coin.won .face,.coin.lost .face{animation:glow .6s 2}
 @keyframes glow{50%{filter:brightness(1.35)}}
+.proof{margin:14px 0 0;animation:pop .5s}
+.proof img{display:block;width:100%;max-height:70vh;object-fit:contain;background:#eee;border-radius:12px;border:6px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:rotate(-1.5deg)}
+.proof figcaption{margin-top:10px;font-size:14px;color:#5b6b63;text-align:center}
 .cap{text-align:center;color:#5b6b63;font-weight:700}
 .arena{position:relative;height:min(58vh,420px);margin-top:14px;background:var(--bg);border-radius:16px;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .hud{position:absolute;top:10px;left:14px;right:14px;display:flex;justify-content:space-between;color:var(--ink);font-weight:900;font-size:20px;z-index:3;font-variant-numeric:tabular-nums}
 .ov{position:absolute;inset:0;display:grid;place-items:center;padding:24px;z-index:4}
 .big{font-size:56px;color:var(--gold)}
-.it{position:absolute;width:58px;height:58px;padding:0;border:0;border-radius:8px;transform:translate(-50%,-50%);animation:spawn .2s;z-index:2}
+.it{position:absolute;top:-60px;width:58px;height:58px;padding:0;border:0;border-radius:8px;transform:translate(-50%,-50%);animation:drop linear forwards;z-index:2}
 .it.g{background:var(--red);box-shadow:0 5px 0 var(--red2)}
 .it.g::before,.it.g::after{content:"";position:absolute;background:var(--gold)}
 .it.g::before{left:calc(50% - 6px);top:0;bottom:0;width:12px}
 .it.g::after{top:calc(50% - 6px);left:0;right:0;height:12px}
 .it.c{border-radius:46% 54% 50% 44%;background:radial-gradient(circle at 35% 30%,#666,#1b1b1b 70%);box-shadow:0 4px 0 #000}
 .it.hit{animation:hit .25s forwards}
-@keyframes spawn{from{transform:translate(-50%,-50%) scale(0)}}
+@keyframes drop{from{top:-60px}to{top:calc(100% + 60px)}}
 @keyframes hit{to{transform:translate(-50%,-50%) scale(1.7);opacity:0}}
 .pts{position:absolute;margin:-14px 0 0 -20px;font-weight:900;font-size:22px;color:#7ee2a8;animation:up .9s forwards;pointer-events:none;z-index:3}
 .pts.neg{color:#ff8a94}
@@ -122,10 +125,13 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 {
 // ===== À PERSONNALISER =====
 const NOM = 'Sach';     // prénom de ton frère
-const SOEUR = 'Zoïa';    // ta signature
+const SOEUR = 'Zoïa';    // prénom utilisé pour la dette
+const SIGNATURE = 'Zo & Tat'; // signature de fin
 const DEPART = 50;       // cagnotte de départ (€)
-const CIBLE = 65;      // le « comptable » ramène toujours la cagnotte à ce montant à la fin
-const DETTE = 25;        // ce qu'il te doit → virement final = CIBLE - DETTE
+const VIR_MIN = 50;      // virement minimum (cagnotte à 0 €)
+const VIR_MAX = 80;      // virement maximum (cagnotte au plafond ou plus)
+const PLAFOND = 150;     // cagnotte à partir de laquelle il touche le maximum
+const DETTE = 25;        // ce qu'il te doit, retiré à la fin
 // ===========================
 
 const $ = s => document.querySelector(s);
@@ -139,25 +145,34 @@ let S = fresh();
 
 const steps = [
   { type: 'intro' },
-  { type: 'boxes', title: 'Étape 1 sur 5 · Les trois paquets', short: 'Paquet surprise',
+  { type: 'boxes', title: 'Étape 1 sur 6 · Les trois paquets', short: 'Paquet surprise',
     q: 'Choisis un paquet', text: 'Un seul. Sans regret. Le Père Noël a mélangé les étiquettes.' },
-  { type: 'catch', title: 'Étape 2 sur 5 · La chasse aux cadeaux', short: 'Chasse aux cadeaux',
+  { type: 'catch', title: 'Étape 2 sur 6 · La chasse aux cadeaux', short: 'Chasse aux cadeaux',
     q: 'Attrape un max de cadeaux !',
     text: '10 secondes. Chaque cadeau touché : +2 €. Chaque morceau de charbon : −3 €.' },
-  { type: 'choice', title: 'Étape 3 sur 5 · Le détecteur de sagesse', short: 'Détecteur de sagesse',
+  { type: 'choice', title: 'Étape 3 sur 6 · Le détecteur de sagesse', short: 'Détecteur de sagesse',
     q: 'As-tu été sage cette année ?',
     opts: [
       { t: 'Oui, un ange', d: -10, m: 'BIP BIP BIP. Le détecteur a sonné : mensonge.', bad: 1 },
       { t: 'Globalement…', d: 5, m: 'Réponse floue mais honnête. Le Père Noël accepte.' },
       { t: 'Pas du tout', d: 15, m: 'Tant de franchise mérite une prime.' }
     ] },
-  { type: 'choice', title: 'Étape 4 sur 5 · Quitte ou double', short: 'Quitte ou double',
+  { type: 'choice', title: 'Étape 4 sur 6 · Le grand ménage', short: 'Question ménage',
+    q: 'Quand as-tu passé l’aspirateur pour la dernière fois ?',
+    img: 'aspirateur.jpg', cap: 'Archive officielle : la dernière apparition connue de ' + NOM + ' avec un aspirateur.',
+    opts: [
+      { t: 'La semaine dernière', d: -10, m: 'Mensonge ! Le Père Noël a des preuves :', bad: 1 },
+      { t: 'Il y a quelques mois', d: -5, m: 'Toujours pas. Voici la vérité :', bad: 1 },
+      { t: 'Pas depuis 2022', d: 15, m: 'Bonne réponse ! Merci pour ton honnêteté. Preuve à l’appui :' },
+      { t: 'Jamais', d: -5, m: 'Faux, ça t’est arrivé au moins une fois. La preuve :', bad: 1 }
+    ] },
+  { type: 'choice', title: 'Étape 5 sur 6 · Quitte ou double', short: 'Quitte ou double',
     q: 'Un lutin te propose de tout miser sur un pile ou face. Tu tentes ?',
     opts: [
       { t: 'Je tente le double !', x2: 1 },
       { t: 'Je garde, je suis prudent', d: 5, m: 'Prime de prudence : le lutin est déçu, mais il paie.' }
     ] },
-  { type: 'choice', title: 'Étape 5 sur 5 · Question de mémoire', short: 'Question de mémoire',
+  { type: 'choice', title: 'Étape 6 sur 6 · Question de mémoire', short: 'Question de mémoire',
     q: 'Te souviens-tu de ce que tu dois à ' + SOEUR + ' ?',
     opts: [
       { t: 'Rien du tout', d: 0, m: 'Réponse enregistrée. Le Père Noël, lui, a une excellente mémoire.' },
@@ -200,13 +215,13 @@ const bindNext = () => $('#nx').onclick = next;
 function render() {
   const st = steps[S.i], el = $('#stage');
   $('#pot').textContent = eur(S.b);
-  $('#etape').textContent = st.type === 'intro' ? 'Le grand jeu' : st.type === 'final' ? 'Le bilan' : 'Étape ' + S.i + ' / 5';
+  $('#etape').textContent = st.type === 'intro' ? 'Le grand jeu' : st.type === 'final' ? 'Le bilan' : 'Étape ' + S.i + ' / 6';
 
   if (st.type === 'intro') {
     el.innerHTML = `<div class="hero">
       <div class="gift" aria-hidden="true"><span class="lid"></span></div>
       <h1>Joyeux Noël, ${NOM} !</h1>
-      <p>Pas d’idée de cadeau ? Pas de panique : cette année, ton cadeau, tu vas le gagner. Cinq épreuves, une cagnotte qui bouge, et un virement à la clé.</p>
+      <p>Pas d’idée de cadeau ? Pas de panique : cette année, ton cadeau, tu vas le gagner. Six épreuves, une cagnotte qui bouge, et un virement à la clé.</p>
       <p class="small">Cagnotte de départ : ${eur(DEPART)}. Le Père Noël se réserve le droit d’arrondir.</p>
       ${nextBtn('Je joue !')}
     </div>`;
@@ -247,11 +262,12 @@ function render() {
         b.className = 'it ' + (g ? 'g' : 'c');
         b.setAttribute('aria-label', g ? 'Cadeau' : 'Charbon');
         b.style.left = 10 + Math.random() * 80 + '%';
-        b.style.top = 22 + Math.random() * 68 + '%';
+        b.style.animationDuration = 1.1 + Math.random() * .5 + 's';
         const hit = e => {
           e.preventDefault();
           if (b.dataset.hit) return;
           b.dataset.hit = 1;
+          b.style.top = getComputedStyle(b).top;
           const v = g ? 2 : -3;
           score += v;
           $('#sc').textContent = sgn(score);
@@ -266,10 +282,10 @@ function render() {
         };
         b.onpointerdown = hit; b.onclick = hit;
         ar.append(b);
-        setTimeout(() => { if (!b.dataset.hit) b.remove(); }, 1150);
+        b.onanimationend = e => { if (e.animationName === 'drop') b.remove(); };
       };
       spawn();
-      const sp = setInterval(spawn, 420);
+      const sp = setInterval(spawn, 330);
       const tick = setInterval(() => {
         $('#tm').textContent = --left + ' s';
         if (left > 0) return;
@@ -311,7 +327,7 @@ function render() {
         bad = !win;
       } else nb = S.b + o.d;
       if (nb !== S.b) setBudget(nb, st.short);
-      after.insertAdjacentHTML('beforeend', `<p class="msg${bad ? ' bad' : ''}">${m}</p>${nextBtn(S.i === 5 ? 'Voir mon cadeau' : 'Étape suivante')}`);
+      after.insertAdjacentHTML('beforeend', `<p class="msg${bad ? ' bad' : ''}">${m}</p>${st.img ? `<figure class="proof"><img src="${st.img}" alt="Photo preuve" onerror="this.parentNode.remove()"><figcaption>${st.cap}</figcaption></figure>` : ''}${nextBtn(S.i === 6 ? 'Voir mon cadeau' : 'Étape suivante')}`);
       bindNext();
     });
   }
@@ -331,6 +347,9 @@ async function final(el) {
   await sleep(2000);
   fin.innerHTML = '';
 
+  // virement proportionnel à sa cagnotte, entre VIR_MIN et VIR_MAX
+  const VIR = Math.round(VIR_MIN + (VIR_MAX - VIR_MIN) * Math.min(Math.max(S.b, 0), PLAFOND) / PLAFOND);
+  const CIBLE = VIR + DETTE;
   const adj = CIBLE - S.b;
   const lib = adj < 0 ? 'Plafonnement réglementaire du Pôle Nord' : adj > 0 ? 'Bonus pour avoir fortement participé à l’organisation des cadeaux des parents' : 'Vérification des lutins : rien à signaler';
   add(`<p>Ta cagnotte affiche ${eur(S.b)}. Après examen du dossier :</p>`);
@@ -349,13 +368,13 @@ async function final(el) {
 
   add(`<div class="total"><span>Montant de ton virement</span><strong>${eur(CIBLE - DETTE)}</strong></div>
     <p>Joyeux Noël ${NOM} ! Le virement arrive très vite. Dépense-le bien, et la prochaine fois, rembourse ta sœur.</p>
-    <p class="sign">${SOEUR}</p>
+    <p class="sign">${SIGNATURE}</p>
     <details><summary>Voir le relevé complet</summary>
       <div class="line"><span>Cagnotte de départ</span><b>${eur(DEPART)}</b></div>
       ${S.log.map(x => `<div class="line"><span>${x.l}</span><b class="${x.d < 0 ? 'n' : 'p'}">${sgn(x.d)}</b></div>`).join('')}
       <div class="line"><span><b>Total</b></span><b>${eur(S.b)}</b></div>
     </details>
-    <button class="ghost" id="again">Rejouer (spoiler : ça ne changera rien)</button>`);
+    <button class="ghost" id="again">Rejouer (seule la première partie compte !)</button>`);
   $('#again').onclick = () => { S = fresh(); S.i = 1; render(); scrollTo({ top: 0 }); };
   confetti();
 }
